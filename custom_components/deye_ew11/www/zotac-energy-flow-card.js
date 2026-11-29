@@ -5,7 +5,7 @@
  * Шрифт Fira Sans Condensed (SIL OFL) вбудований, працює без інтернету.
  */
 
-const VERSION = '3.4.0';
+const VERSION = '3.4.1';
 
 const SV = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICON = {
@@ -276,7 +276,8 @@ class ZotacEnergyFlowCard extends HTMLElement {
           .in .chip { width:calc(4.2*var(--u)); height:calc(4.2*var(--u)); } .in .chip svg { width:calc(3.5*var(--u)); height:calc(3.5*var(--u)); }
           .in .lamp svg { width:calc(4.6*var(--u)); height:calc(4.6*var(--u)); }
           .in .hd { margin-bottom:calc(2.6*var(--u)); } .in .inv .chip { width:calc(6.4*var(--u)); height:calc(6.4*var(--u)); } .foot { display:grid !important; grid-template-columns:repeat(var(--s),minmax(0,1fr)) !important; } .foot > .ex.combo { grid-column:1 / -1; } }
-        @container (min-width:1100px) { .foot.hc { grid-template-columns:repeat(var(--n),minmax(0,1fr)) !important; } .foot.hc > .ex.combo { grid-column:span 2; } }
+        /* від 940px усе в один ряд: комбо на потрійну ширину, щоб три значення з мітками не обрізались (вужче не влазять підписи звичайних плиток) */
+        @container (min-width:940px) { .foot.hc { grid-template-columns:repeat(var(--n),minmax(0,1fr)) !important; } .foot.hc > .ex.combo { grid-column:span 3; } }
         :host { display:block; }
         ha-card { display:block; border-radius:28px; overflow:hidden; color:#e8ecef; position:relative;
           background:
@@ -548,9 +549,9 @@ class ZotacEnergyFlowCard extends HTMLElement {
           ${c.entities.outage ? `<div class="sch na"><div class="sr"><i class="chip">${ICON.clock}</i><div class="sm"><span>Графік відключень</span><b>–</b><em></em></div><div class="tot"></div></div><div class="tl"></div><div class="tk"></div></div>` : ''}
           ${(c.extras && c.extras.length) ? (() => {
             const combos = c.extras.filter((x) => exVals(x).length > 1).length, singles = c.extras.length - combos;
-            const units = singles + combos * 2;
+            const units = singles + combos * 3;
             // --s: колонки для звичайних показників (комбо — окремим рядом); --n: усе в один ряд на широкій картці
-            return `<div class="foot${combos && units <= 7 ? ' hc' : ''}" style="--s:${Math.max(1, singles <= 6 ? singles : Math.ceil(singles / 2))};--n:${units}">${c.extras.map((x, i) => {
+            return `<div class="foot${combos && units <= 9 ? ' hc' : ''}" style="--s:${Math.max(1, singles <= 6 ? singles : Math.ceil(singles / 2))};--n:${units}">${c.extras.map((x, i) => {
               const v = exVals(x);
               return v.length > 1
                 ? `<div class="ex combo" data-i="${i}" style="--cn:${v.length}"><span>${x.name || ''}</span><div class="cv">${v.map(([id, lb], j) => `<div class="ci" data-j="${j}" style="--c:${exColor(id)}"><b>–</b><small>${lb || ''}</small></div>`).join('')}</div></div>`
