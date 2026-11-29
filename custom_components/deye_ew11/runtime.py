@@ -1,4 +1,4 @@
-"""Battery runtime estimate for the Battery Runtime sensor (pure, no Home Assistant imports)."""
+"""Pure calculations for the sensors (no Home Assistant imports): battery runtime, load current."""
 from __future__ import annotations
 
 # Same rules as the energy flow card: under 10 W the battery is idle, and at 99-100% SOC
@@ -35,6 +35,18 @@ def battery_runtime(soc, battery_power, load_power, capacity_kwh):
     else:
         return None
     return (mode, hours) if hours > 0 else None
+
+
+def load_current(load_power, load_voltage, grid_voltage):
+    """Home current, A = load power / output voltage (grid voltage if the output one is missing).
+
+    Deye SG03LP1 has no load-current register: reg 179, documented elsewhere as "Load L1 Current",
+    holds the load power (758 W read as 7.58 A).
+    """
+    volts = load_voltage if load_voltage and load_voltage >= 50 else grid_voltage
+    if not volts or volts < 50 or load_power is None:
+        return 0.0
+    return round(max(0.0, float(load_power)) / volts, 2)
 
 
 def format_hours(hours):

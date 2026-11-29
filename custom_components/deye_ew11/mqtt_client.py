@@ -4,6 +4,8 @@ import logging
 import struct
 from typing import Any, Dict, Optional
 
+from .runtime import load_current
+
 # Dynamic import of paho-mqtt (optional dependency)
 try:
     import paho.mqtt.client as mqtt
@@ -235,7 +237,7 @@ class DeyeMQTTClient:
                 "load_voltage": round(values[4] * 0.1, 1),               # Reg 154
                 "inverter_current": round(s(values[14]) * 0.01, 2),       # Reg 164 (inverter itself)
                 "grid_current": round(s(values[10]) * 0.01, 2),           # Reg 160
-                "load_current": round(s(values[29]) * 0.01, 2),           # Reg 179
+                "load_current": load_current(s(values[28]), values[4] * 0.1, grid_volts),
                 "gen_power": s(values[16]),                              # Reg 166 (Generator)
                 "grid_power": s(values[19]),                             # Reg 169
                 "load_power": s(values[28]),                             # Reg 178

@@ -37,6 +37,16 @@ def test_nothing_to_show():
     assert br(0, 300, 300, 16) is None      # empty battery: 0 hours is not shown
 
 
+def test_load_current():
+    lc = runtime.load_current
+    # The reported case: home 758 W at 219 V -> ~3.46 A (reg 179 gave 7.6 A, i.e. the power)
+    assert lc(758, 219.0, 219.0) == 3.46
+    assert lc(758, 0, 219.0) == 3.46          # no output voltage -> grid voltage
+    assert lc(1700, 230.0, 0) == 7.39         # outage: inverter output voltage still there
+    assert lc(500, 0, 0) == 0.0               # no voltage at all
+    assert lc(None, 230.0, 230.0) == 0.0
+
+
 def test_format():
     assert fh(0.001) == "1 хв"
     assert fh(0.75) == "45 хв"

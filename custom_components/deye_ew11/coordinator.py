@@ -34,6 +34,7 @@ from .const import (
 )
 from .modbus_client import ModbusClient
 from .mqtt_client import DeyeMQTTClient
+from .runtime import load_current
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -292,7 +293,7 @@ class DeyeCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 # Reg 164: current of the inverter itself; in bypass the home is fed from the grid past it
                 data["inverter_current"] = round(self._to_signed(regs_live[14]) * 0.01, 2)
                 data["grid_current"] = round(self._to_signed(regs_live[10]) * 0.01, 2)   # Reg 160
-                data["load_current"] = round(self._to_signed(regs_live[29]) * 0.01, 2)   # Reg 179
+                data["load_current"] = load_current(data["load_power"], regs_live[4] * 0.1, data["grid_voltage"])  # Reg 154 = output voltage
                 
                 # Generator (Register 166 = 0xA6)
                 data["gen_power"] = self._to_signed(regs_live[16])
