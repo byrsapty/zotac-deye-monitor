@@ -5,7 +5,7 @@
  * Шрифт Fira Sans Condensed (SIL OFL) вбудований, працює без інтернету.
  */
 
-const VERSION = '3.4.1';
+const VERSION = '3.5.0';
 
 const SV = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICON = {
@@ -275,9 +275,11 @@ class ZotacEnergyFlowCard extends HTMLElement {
           .in .ex { padding:calc(1*var(--u)) calc(1.8*var(--u)); }
           .in .chip { width:calc(4.2*var(--u)); height:calc(4.2*var(--u)); } .in .chip svg { width:calc(3.5*var(--u)); height:calc(3.5*var(--u)); }
           .in .lamp svg { width:calc(4.6*var(--u)); height:calc(4.6*var(--u)); }
-          .in .hd { margin-bottom:calc(2.6*var(--u)); } .in .inv .chip { width:calc(6.4*var(--u)); height:calc(6.4*var(--u)); } .foot { display:grid !important; grid-template-columns:repeat(var(--s),minmax(0,1fr)) !important; } .foot > .ex.combo { grid-column:1 / -1; } }
+          .in .hd { margin-bottom:calc(2.6*var(--u)); } .in .inv .chip { width:calc(6.4*var(--u)); height:calc(6.4*var(--u)); } .foot:not(.cb) { display:grid !important; grid-template-columns:repeat(var(--s),minmax(0,1fr)) !important; } }
         /* від 940px усе в один ряд: комбо на потрійну ширину, щоб три значення з мітками не обрізались (вужче не влазять підписи звичайних плиток) */
-        @container (min-width:940px) { .foot.hc { grid-template-columns:repeat(var(--n),minmax(0,1fr)) !important; } .foot.hc > .ex.combo { grid-column:span 3; } }
+        @container (min-width:940px) { .foot.hc { display:grid !important; grid-template-columns:repeat(var(--n),minmax(0,1fr)) !important; } .foot.hc > .ex.combo { grid-column:span 3; }
+          /* специфічніше за компактні правила нижче, інакше вони перемагають і підписи зникають */
+          .foot.hc .ex.combo .ci small { display:flex; } .foot.hc .ex.combo .ci b { font-size:max(13px,calc(3.5*var(--u))); } .foot.hc .ex.combo .ci b::before { display:none; } }
         :host { display:block; }
         ha-card { display:block; border-radius:28px; overflow:hidden; color:#e8ecef; position:relative;
           background:
@@ -399,10 +401,11 @@ class ZotacEnergyFlowCard extends HTMLElement {
         .foot { display:flex; flex-wrap:wrap; gap:calc(1.4*var(--u)); margin-top:calc(2.2*var(--u)); }
         /* вузько: по 3 в ряд, неповний останній ряд розтягується; комбо — окремий ряд на всю ширину */
         .foot > .ex { box-sizing:border-box; flex:1 1 calc((100% - 2.8*var(--u)) / 3 - 1px); min-width:0; }
-        .foot > .ex.combo { flex-basis:100%; }
-        .ex.combo .cv { display:grid; grid-template-columns:repeat(var(--cn,3),minmax(0,1fr)); gap:calc(1.4*var(--u)); }
+        .ex.combo .cv { display:grid; grid-template-columns:repeat(var(--cn,3),minmax(0,1fr)); gap:calc(1*var(--u)); }
+        .ex.combo .ci b { display:flex; align-items:center; gap:calc(.6*var(--u)); font-size:max(12px,calc(3.1*var(--u))); overflow:hidden; }
+        .ex.combo .ci b::before { content:''; flex:none; width:max(5px,calc(1*var(--u))); height:max(5px,calc(1*var(--u))); border-radius:50%; background:var(--c); box-shadow:0 0 calc(.8*var(--u)) color-mix(in srgb,var(--c) 60%,transparent); }
         .ex.combo .ci { min-width:0; cursor:pointer; }
-        .ex.combo .ci small { display:flex; align-items:center; gap:calc(.7*var(--u)); margin-top:calc(.2*var(--u)); font-size:max(10px,calc(2.3*var(--u))); color:#8a949c; white-space:nowrap; overflow:hidden; }
+        .ex.combo .ci small { display:none; align-items:center; gap:calc(.7*var(--u)); margin-top:calc(.2*var(--u)); font-size:max(10px,calc(2.3*var(--u))); color:#8a949c; white-space:nowrap; overflow:hidden; }
         .ex.combo .ci small::before { content:''; flex:none; width:max(6px,calc(1.2*var(--u))); height:max(6px,calc(1.2*var(--u))); border-radius:2px; background:var(--c); box-shadow:0 0 calc(.8*var(--u)) color-mix(in srgb,var(--c) 60%,transparent); }
         .ex.combo .ci.warn b { color:#ff9a6b; }
         .ex { cursor:pointer; min-width:0; padding:calc(1.4*var(--u)) calc(1.8*var(--u)); border-radius:calc(2*var(--u));
@@ -550,11 +553,13 @@ class ZotacEnergyFlowCard extends HTMLElement {
           ${(c.extras && c.extras.length) ? (() => {
             const combos = c.extras.filter((x) => exVals(x).length > 1).length, singles = c.extras.length - combos;
             const units = singles + combos * 3;
-            // --s: колонки для звичайних показників (комбо — окремим рядом); --n: усе в один ряд на широкій картці
-            return `<div class="foot${combos && units <= 9 ? ' hc' : ''}" style="--s:${Math.max(1, singles <= 6 ? singles : Math.ceil(singles / 2))};--n:${units}">${c.extras.map((x, i) => {
+            // --s: колонки, коли комбо — звичайна клітинка (вузька картка); --n: усе в один ряд, комбо на 3 колонки (від 940px)
+            const cells = c.extras.length;
+            // з комбо до 940px — по 3 в ряд (як на телефоні), від 940px — один ряд
+            return `<div class="foot${combos ? ' cb' : ''}${combos && units <= 9 ? ' hc' : ''}" style="--s:${cells <= 6 ? cells : Math.ceil(cells / 2)};--n:${units}">${c.extras.map((x, i) => {
               const v = exVals(x);
               return v.length > 1
-                ? `<div class="ex combo" data-i="${i}" style="--cn:${v.length}"><span>${x.name || ''}</span><div class="cv">${v.map(([id, lb], j) => `<div class="ci" data-j="${j}" style="--c:${exColor(id)}"><b>–</b><small>${lb || ''}</small></div>`).join('')}</div></div>`
+                ? `<div class="ex combo" data-i="${i}" style="--cn:${v.length}"><span>${x.name || ''}</span><div class="cv">${v.map(([id, lb], j) => `<div class="ci" data-j="${j}" style="--c:${exColor(id)}"${lb ? ` title="${lb}"` : ''}><b>–</b><small>${lb || ''}</small></div>`).join('')}</div></div>`
                 : `<div class="ex" data-i="${i}"><span>${x.name || x.entity}</span><b>–</b></div>`;
             }).join('')}</div>`;
           })() : ''}
