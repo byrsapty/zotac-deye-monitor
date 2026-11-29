@@ -233,7 +233,9 @@ class DeyeMQTTClient:
             return {
                 "grid_voltage": grid_volts,                              # Reg 150
                 "load_voltage": round(values[4] * 0.1, 1),               # Reg 154
-                "inverter_current": round(s(values[14]) * 0.01, 2),       # Reg 164
+                "inverter_current": round(s(values[14]) * 0.01, 2),       # Reg 164 (inverter itself)
+                "grid_current": round(s(values[10]) * 0.01, 2),           # Reg 160
+                "load_current": round(s(values[29]) * 0.01, 2),           # Reg 179
                 "gen_power": s(values[16]),                              # Reg 166 (Generator)
                 "grid_power": s(values[19]),                             # Reg 169
                 "load_power": s(values[28]),                             # Reg 178

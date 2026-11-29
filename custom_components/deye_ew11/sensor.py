@@ -61,6 +61,8 @@ SENSOR_TYPES = [
     ("Load Frequency", "load_freq", UnitOfFrequency.HERTZ, SensorDeviceClass.FREQUENCY, SensorStateClass.MEASUREMENT, None, lambda d, c: d.get("load_freq")),
     ("Grid Power", "grid_power", UnitOfPower.WATT, SensorDeviceClass.POWER, SensorStateClass.MEASUREMENT, None, lambda d, c: d.get("grid_power")),
     ("Inverter Current", "inverter_current", UnitOfElectricCurrent.AMPERE, SensorDeviceClass.CURRENT, SensorStateClass.MEASUREMENT, None, lambda d, c: d.get("inverter_current")),
+    ("Grid Current", "grid_current", UnitOfElectricCurrent.AMPERE, SensorDeviceClass.CURRENT, SensorStateClass.MEASUREMENT, None, lambda d, c: d.get("grid_current")),
+    ("Load Current", "load_current", UnitOfElectricCurrent.AMPERE, SensorDeviceClass.CURRENT, SensorStateClass.MEASUREMENT, None, lambda d, c: d.get("load_current")),
     
     # Load
     ("Load Power", "load_power", UnitOfPower.WATT, SensorDeviceClass.POWER, SensorStateClass.MEASUREMENT, None, lambda d, c: d.get("load_power")),

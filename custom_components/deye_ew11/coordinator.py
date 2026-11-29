@@ -190,6 +190,8 @@ class DeyeCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 "pv2_voltage": mqtt_data.get("pv2_voltage", 0.0),
                 "pv2_current": mqtt_data.get("pv2_current", 0.0),
                 "inverter_current": mqtt_data.get("inverter_current", 0.0),
+                "grid_current": mqtt_data.get("grid_current", 0.0),
+                "load_current": mqtt_data.get("load_current", 0.0),
                 "day_battery_charge": mqtt_data.get("daily_battery_charge", 0.0),
                 "day_battery_discharge": mqtt_data.get("daily_battery_discharge", 0.0),
                 "day_grid_import": mqtt_data.get("day_grid_import", 0.0),
@@ -231,6 +233,8 @@ class DeyeCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "pv2_voltage": 0.0,
             "pv2_current": 0.0,
             "inverter_current": 0.0,
+            "grid_current": 0.0,
+            "load_current": 0.0,
             "day_battery_charge": 0.0,
             "day_battery_discharge": 0.0,
             "day_grid_import": 0.0,
@@ -285,7 +289,10 @@ class DeyeCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 
                 data["grid_power"] = self._to_signed(regs_live[19])
                 data["load_power"] = regs_live[28]
+                # Reg 164: current of the inverter itself; in bypass the home is fed from the grid past it
                 data["inverter_current"] = round(self._to_signed(regs_live[14]) * 0.01, 2)
+                data["grid_current"] = round(self._to_signed(regs_live[10]) * 0.01, 2)   # Reg 160
+                data["load_current"] = round(self._to_signed(regs_live[29]) * 0.01, 2)   # Reg 179
                 
                 # Generator (Register 166 = 0xA6)
                 data["gen_power"] = self._to_signed(regs_live[16])

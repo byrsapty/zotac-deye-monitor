@@ -65,8 +65,8 @@ battery_min_soc: 15
 hide_when_zero:
   - pv
 extras:
-  - name: Струм AC
-    entity: sensor.deye_sun_6k_inverter_current
+  - name: Струм дому
+    entity: sensor.deye_sun_6k_load_current
     unit: A
   - name: DC Temp
     entity: sensor.deye_sun_6k_dc_temperature
