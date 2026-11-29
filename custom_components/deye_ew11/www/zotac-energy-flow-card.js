@@ -5,7 +5,7 @@
  * Шрифт Fira Sans Condensed (SIL OFL) вбудований, працює без інтернету.
  */
 
-const VERSION = '3.3.3';
+const VERSION = '3.4.0';
 
 const SV = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICON = {
@@ -38,6 +38,11 @@ const NAMES = { pv: 'Сонце', generator: 'Генератор', grid: 'Мер
 const FROM = { pv: 'сонця', generator: 'генератора', grid: 'мережі', battery: 'АКБ' };
 // MPPT-рядки сонця: entities.pv1 … pv4 (потужність) і pv1_voltage … pv4_voltage (необовʼязково)
 const PVS = [1, 2, 3, 4];
+// Комбо-показник нижнього ряду: до 3 значень під одним підписом (entity/label, entity2/label2, entity3/label3)
+const exVals = (x) => [[x.entity, x.label], [x.entity2, x.label2], [x.entity3, x.label3]].filter((v) => v[0]);
+// колір мітки за назвою сенсора — у тих самих кольорах, що й блоки схеми
+const exColor = (id) => (/grid/.test(id) ? COL.grid : /load|home/.test(id) ? COL.home : /batt/.test(id) ? COL.battery
+  : /pv|solar/.test(id) ? COL.pv : /gen/.test(id) ? COL.generator : /inverter/.test(id) ? '#a78bfa' : '#8a949c');
 // Добові лічильники інвертора: [ключ у entities, підпис, іконка, колір]
 const DAY = [
   ['day_pv', 'Сонце', 'pv', COL.pv],
@@ -270,7 +275,8 @@ class ZotacEnergyFlowCard extends HTMLElement {
           .in .ex { padding:calc(1*var(--u)) calc(1.8*var(--u)); }
           .in .chip { width:calc(4.2*var(--u)); height:calc(4.2*var(--u)); } .in .chip svg { width:calc(3.5*var(--u)); height:calc(3.5*var(--u)); }
           .in .lamp svg { width:calc(4.6*var(--u)); height:calc(4.6*var(--u)); }
-          .in .hd { margin-bottom:calc(2.6*var(--u)); } .in .inv .chip { width:calc(6.4*var(--u)); height:calc(6.4*var(--u)); } .foot { grid-template-columns:repeat(var(--n),minmax(0,1fr)) !important; } }
+          .in .hd { margin-bottom:calc(2.6*var(--u)); } .in .inv .chip { width:calc(6.4*var(--u)); height:calc(6.4*var(--u)); } .foot { display:grid !important; grid-template-columns:repeat(var(--s),minmax(0,1fr)) !important; } .foot > .ex.combo { grid-column:1 / -1; } }
+        @container (min-width:1100px) { .foot.hc { grid-template-columns:repeat(var(--n),minmax(0,1fr)) !important; } .foot.hc > .ex.combo { grid-column:span 2; } }
         :host { display:block; }
         ha-card { display:block; border-radius:28px; overflow:hidden; color:#e8ecef; position:relative;
           background:
@@ -389,7 +395,15 @@ class ZotacEnergyFlowCard extends HTMLElement {
         .pipe.on .pt { background:var(--c); box-shadow:0 0 0 calc(.5*var(--u)) color-mix(in srgb,var(--c) 28%,transparent), 0 0 calc(1.8*var(--u)) var(--c); }
         @media (prefers-reduced-motion:reduce) { .swap, .headsub.warn::after, .headsub.warn::before { animation:none; } }
 
-        .foot { display:grid; grid-template-columns:repeat(auto-fit,minmax(calc(28*var(--u)),1fr)); gap:calc(1.4*var(--u)); margin-top:calc(2.2*var(--u)); }
+        .foot { display:flex; flex-wrap:wrap; gap:calc(1.4*var(--u)); margin-top:calc(2.2*var(--u)); }
+        /* вузько: по 3 в ряд, неповний останній ряд розтягується; комбо — окремий ряд на всю ширину */
+        .foot > .ex { box-sizing:border-box; flex:1 1 calc((100% - 2.8*var(--u)) / 3 - 1px); min-width:0; }
+        .foot > .ex.combo { flex-basis:100%; }
+        .ex.combo .cv { display:grid; grid-template-columns:repeat(var(--cn,3),minmax(0,1fr)); gap:calc(1.4*var(--u)); }
+        .ex.combo .ci { min-width:0; cursor:pointer; }
+        .ex.combo .ci small { display:flex; align-items:center; gap:calc(.7*var(--u)); margin-top:calc(.2*var(--u)); font-size:max(10px,calc(2.3*var(--u))); color:#8a949c; white-space:nowrap; overflow:hidden; }
+        .ex.combo .ci small::before { content:''; flex:none; width:max(6px,calc(1.2*var(--u))); height:max(6px,calc(1.2*var(--u))); border-radius:2px; background:var(--c); box-shadow:0 0 calc(.8*var(--u)) color-mix(in srgb,var(--c) 60%,transparent); }
+        .ex.combo .ci.warn b { color:#ff9a6b; }
         .ex { cursor:pointer; min-width:0; padding:calc(1.4*var(--u)) calc(1.8*var(--u)); border-radius:calc(2*var(--u));
           background:rgba(255,255,255,.04); box-shadow:inset 0 0 0 1px rgba(255,255,255,.06); }
         .ex span { display:block; font-size:max(10px,calc(2.4*var(--u))); color:#8a949c; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -532,7 +546,17 @@ class ZotacEnergyFlowCard extends HTMLElement {
           ${this._pvStrings().length ? `<div class="pvrow n${this._pvStrings().length}"><div class="dyh">Сонячні рядки<small>MPPT</small></div><div class="pvg">${this._pvStrings().map((i) => `<div class="pvt" data-i="${i}"><div class="ph"><span>PV${i}</span><small></small></div><b>–</b><i class="sb"><i></i></i></div>`).join('')}</div></div>` : ''}
           ${DAY.some(([k]) => c.entities[k]) ? `<div class="day"><div class="dyh">Енергія за сьогодні<small>лічильники інвертора з 00:00</small></div><div class="dyg n${DAY.filter(([k]) => c.entities[k]).length}">${DAY.filter(([k]) => c.entities[k]).map(([k, l, ic, col]) => `<div class="dyt" data-k="${k}" style="--c:${col}"><i class="chip">${ICON[ic]}</i><div><span>${l}</span><b>–</b></div></div>`).join('')}</div></div>` : ''}
           ${c.entities.outage ? `<div class="sch na"><div class="sr"><i class="chip">${ICON.clock}</i><div class="sm"><span>Графік відключень</span><b>–</b><em></em></div><div class="tot"></div></div><div class="tl"></div><div class="tk"></div></div>` : ''}
-          ${(c.extras && c.extras.length) ? `<div class="foot" style="--n:${c.extras.length <= 6 ? c.extras.length : Math.ceil(c.extras.length / 2)}">${c.extras.map((x, i) => `<div class="ex" data-i="${i}"><span>${x.name || x.entity}</span><b>–</b></div>`).join('')}</div>` : ''}
+          ${(c.extras && c.extras.length) ? (() => {
+            const combos = c.extras.filter((x) => exVals(x).length > 1).length, singles = c.extras.length - combos;
+            const units = singles + combos * 2;
+            // --s: колонки для звичайних показників (комбо — окремим рядом); --n: усе в один ряд на широкій картці
+            return `<div class="foot${combos && units <= 7 ? ' hc' : ''}" style="--s:${Math.max(1, singles <= 6 ? singles : Math.ceil(singles / 2))};--n:${units}">${c.extras.map((x, i) => {
+              const v = exVals(x);
+              return v.length > 1
+                ? `<div class="ex combo" data-i="${i}" style="--cn:${v.length}"><span>${x.name || ''}</span><div class="cv">${v.map(([id, lb], j) => `<div class="ci" data-j="${j}" style="--c:${exColor(id)}"><b>–</b><small>${lb || ''}</small></div>`).join('')}</div></div>`
+                : `<div class="ex" data-i="${i}"><span>${x.name || x.entity}</span><b>–</b></div>`;
+            }).join('')}</div>`;
+          })() : ''}
         </div></div>
       </ha-card>`;
 
@@ -543,9 +567,11 @@ class ZotacEnergyFlowCard extends HTMLElement {
       });
     });
     this.shadowRoot.querySelectorAll('.ex').forEach((el) => {
-      el.addEventListener('click', () => {
+      el.addEventListener('click', (ev) => {
         const x = (this._config.extras || [])[el.dataset.i];
-        if (x) this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: x.entity }, bubbles: true, composed: true }));
+        const ci = ev.target.closest('.ci');
+        const id = x && (ci ? exVals(x)[ci.dataset.j][0] : x.entity);
+        if (id) this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: id }, bubbles: true, composed: true }));
       });
     });
     this.shadowRoot.querySelectorAll('.pvt').forEach((el) => el.addEventListener('click', () => this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: this._config.entities['pv' + el.dataset.i] }, bubbles: true, composed: true }))));
@@ -925,17 +951,34 @@ class ZotacEnergyFlowCard extends HTMLElement {
     }
 
     // Додаткові показники
+    const exRead = (id, x) => {
+      const st = this._hass.states[id];
+      if (!st || ['unknown', 'unavailable'].includes(st.state)) return { t: '—', n: NaN, u: '' };
+      const n = parseFloat(String(st.state).replace(',', '.'));
+      const u = x.unit !== undefined ? x.unit : ((st.attributes && st.attributes.unit_of_measurement) || '');
+      const dec = x.decimals !== undefined ? x.decimals : 1;
+      return { t: Number.isFinite(n) ? n.toFixed(dec).replace('.', ',') : st.state, n, u };
+    };
+    const exWarn = (x, n) => x.warn_above !== undefined && Number.isFinite(n) && n > x.warn_above;
     (c.extras || []).forEach((x, i) => {
       const el = root.querySelector(`.ex[data-i="${i}"]`);
       if (!el) return;
-      const st = this._hass.states[x.entity];
-      const b = el.querySelector('b');
-      if (!st || ['unknown', 'unavailable'].includes(st.state)) { b.textContent = '—'; return; }
-      const n = parseFloat(String(st.state).replace(',', '.'));
-      const unit = x.unit !== undefined ? x.unit : ((st.attributes && st.attributes.unit_of_measurement) || '');
-      const dec = x.decimals !== undefined ? x.decimals : 1;
-      b.textContent = Number.isFinite(n) ? `${n.toFixed(dec).replace('.', ',')}${unit ? ' ' + unit : ''}` : st.state;
-      el.classList.toggle('warn', x.warn_above !== undefined && Number.isFinite(n) && n > x.warn_above);
+      if (el.classList.contains('combo')) {
+        // комбо: одиниця одна на всіх — у підписі («Струм, A»), під значеннями лише мітки
+        let unit = '';
+        exVals(x).forEach(([id], j) => {
+          const r = exRead(id, x), ci = el.querySelector(`.ci[data-j="${j}"]`);
+          if (!unit && r.u) unit = r.u;
+          const b = ci.querySelector('b'); if (b.textContent !== r.t) b.textContent = r.t;
+          ci.classList.toggle('warn', exWarn(x, r.n));
+        });
+        const title = `${x.name || ''}${unit ? `, ${unit}` : ''}`, sp = el.querySelector('span');
+        if (sp.textContent !== title) sp.textContent = title;
+        return;
+      }
+      const r = exRead(x.entity, x);
+      el.querySelector('b').textContent = r.u && r.t !== '—' && Number.isFinite(r.n) ? `${r.t} ${r.u}` : r.t;
+      el.classList.toggle('warn', exWarn(x, r.n));
     });
 
     // Інвертор
@@ -1127,8 +1170,13 @@ const EXTRA_SCHEMA = [
     { name: 'name', selector: { text: {} } }, { name: 'unit', selector: { text: {} } },
     { name: 'decimals', selector: { number: { mode: 'box', min: 0, max: 4 } } },
     { name: 'warn_above', selector: { number: { mode: 'box' } } } ] },
+  { name: 'label', selector: { text: {} } },
+  { type: 'grid', name: '', schema: [
+    { name: 'entity2', selector: { entity: {} } }, { name: 'label2', selector: { text: {} } },
+    { name: 'entity3', selector: { entity: {} } }, { name: 'label3', selector: { text: {} } } ] },
 ];
-const EXTRA_LABELS = { entity: 'Сенсор', name: 'Підпис', unit: 'Одиниця', decimals: 'Знаків після коми', warn_above: 'Попередження вище' };
+const EXTRA_LABELS = { entity: 'Сенсор', name: 'Підпис', unit: 'Одиниця', decimals: 'Знаків після коми', warn_above: 'Попередження вище',
+  label: 'Мітка під значенням (для комбо)', entity2: 'Комбо: другий сенсор', label2: 'Мітка 2', entity3: 'Комбо: третій сенсор', label3: 'Мітка 3' };
 
 function edSchema(fields) {
   return fields.map(([name, , t]) => {
@@ -1246,7 +1294,7 @@ class ZotacEnergyFlowCardEditor extends HTMLElement {
     sec('Енергія за сьогодні', ED.day, 'Необовʼязково. Добові лічильники інвертора (обнуляються опівночі). Показуються лише вказані.');
     sec('Графік відключень (Svitlo.live)', ED.outage, 'Необовʼязково. Потрібна інтеграція Svitlo.live: під схемою зʼявиться наступне відключення з відліком часу і смужка графіка на 24 години.');
     const h = document.createElement('h3'); h.textContent = 'Додаткові показники (нижній ряд)'; r.appendChild(h);
-    const hp = document.createElement('p'); hp.className = 'hint'; hp.textContent = 'Будь-які сенсори в ряд під схемою: підпис, одиниця, поріг попередження.'; r.appendChild(hp);
+    const hp = document.createElement('p'); hp.className = 'hint'; hp.textContent = 'Будь-які сенсори в ряд під схемою: підпис, одиниця, поріг попередження. Додайте другий/третій сенсор — показник стане комбо (кілька значень під одним підписом, напр. струми мережі, дому й інвертора).'; r.appendChild(hp);
     this._exBox = document.createElement('div'); r.appendChild(this._exBox);
     const add = document.createElement('button'); add.textContent = '+ Додати показник';
     add.addEventListener('click', () => {

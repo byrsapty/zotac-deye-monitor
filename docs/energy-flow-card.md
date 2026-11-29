@@ -65,8 +65,13 @@ battery_min_soc: 15
 hide_when_zero:
   - pv
 extras:
-  - name: Струм дому
-    entity: sensor.deye_sun_6k_load_current
+  - name: Струм
+    entity: sensor.deye_sun_6k_grid_current
+    label: мережа
+    entity2: sensor.deye_sun_6k_load_current
+    label2: дім
+    entity3: sensor.deye_sun_6k_inverter_current
+    label3: інвертор
     unit: A
   - name: DC Temp
     entity: sensor.deye_sun_6k_dc_temperature
@@ -160,6 +165,23 @@ grid_options:
 | `unit` | Одиниця (за замовч. беться з сенсора) |
 | `decimals` | Знаків після коми (за замовч. 1) |
 | `warn_above` | Значення, вище якого число стає помаранчевим |
+| `entity2`, `entity3` | Другий і третій сенсор — показник стає **комбо**: кілька значень під одним підписом |
+| `label`, `label2`, `label3` | Мітки під значеннями комбо (з кольоровою позначкою за типом сенсора: мережа, дім, АКБ, сонце, інвертор) |
+
+**Комбо-показник.** Наприклад, усі струми в одній плитці:
+
+```yaml
+extras:
+  - name: Струм
+    entity: sensor.deye_sun_6k_grid_current
+    label: мережа
+    entity2: sensor.deye_sun_6k_load_current
+    label2: дім
+    entity3: sensor.deye_sun_6k_inverter_current
+    label3: інвертор
+```
+
+Одиниця одна на всіх і стоїть у підписі («Струм, A»). Натискання на значення відкриває історію саме цього сенсора. На телефоні та на картці до 1100 px комбо займає окремий ряд над іншими показниками, на ширшій — стоїть з ними в одному ряду на подвійну ширину.
 
 ## Сонячні рядки (MPPT)
 

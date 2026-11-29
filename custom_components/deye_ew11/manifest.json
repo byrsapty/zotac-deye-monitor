@@ -1,7 +1,7 @@
 {
   "domain": "deye_ew11",
   "name": "Deye EW11 Inverter",
-  "version": "2.5.5",
+  "version": "2.6.0",
   "codeowners": [
     "@byrsapty"
   ],
