@@ -5,7 +5,7 @@
  * Шрифт Fira Sans Condensed (SIL OFL) вбудований, працює без інтернету.
  */
 
-const VERSION = '3.5.0';
+const VERSION = '3.6.0';
 
 const SV = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICON = {
@@ -426,7 +426,7 @@ class ZotacEnergyFlowCard extends HTMLElement {
         .sch .sm em { font-style:normal; font-size:max(12px,calc(3*var(--u))); font-weight:600; color:var(--sc); margin-left:calc(1.2*var(--u)); }
         .sch .tot { text-align:right; font-size:max(10px,calc(2.4*var(--u))); font-weight:500; color:#8a949c; line-height:1.45; white-space:nowrap; }
         .sch .tot b { color:#cfd6db; font-weight:600; }
-        .tl { position:relative; display:grid; grid-template-columns:repeat(48,minmax(0,1fr)); gap:max(1px,calc(.2*var(--u))); height:max(6px,calc(1.5*var(--u))); margin-top:calc(1.4*var(--u)); }
+        .tl { position:relative; display:grid; grid-template-columns:repeat(48,minmax(0,1fr)); gap:max(1px,calc(.2*var(--u))); height:max(6px,calc(1.5*var(--u))); margin-top:calc(.5*var(--u)); }
         .tl i { border-radius:max(1px,calc(.3*var(--u))); background:rgba(111,220,154,.38); }
         .tl i.off { background:#ff4d5e; box-shadow:0 0 calc(.8*var(--u)) rgba(255,77,94,.45); } .tl i.unknown { background:#2a3036; }
         .tl .now { position:absolute; top:calc(-.6*var(--u)); bottom:calc(-.6*var(--u)); width:max(2px,calc(.4*var(--u))); margin-left:-1px; border-radius:2px;
@@ -484,6 +484,13 @@ class ZotacEnergyFlowCard extends HTMLElement {
         .dyt b u { text-decoration:none; font-size:.55em; font-weight:500; color:#8a949c; margin-left:.25em; }
         @container (max-width:480px) { .dyg.n4 { --dn:2; } .dyt { padding:calc(1.4*var(--u)); gap:calc(1.2*var(--u)); } .dyt .chip { width:calc(5*var(--u)); height:calc(5*var(--u)); } }
         .dyt.zero { opacity:.55; } .dyt.zero .chip { color:#6b757d; }
+        /* підписи відключень над смужкою: «19:30–23:30», для поточного — «до 22:00» */
+        /* вузька картка: «22:00 – 02:00» і відлік не влазять в один рядок — відлік окремим рядком */
+        @container (max-width:480px) { .sch .sm em { display:block; margin-left:0; } }
+        .tlb { position:relative; height:max(12px,calc(2.6*var(--u))); margin-top:calc(1*var(--u)); }
+        .tlb span { position:absolute; bottom:0; transform:translateX(-50%); white-space:nowrap; font-size:max(9.5px,calc(2.2*var(--u))); font-weight:600; color:#ff7b88; }
+        .tlb span.l { transform:none; } .tlb span.r { transform:translateX(-100%); }
+        .sch.em .tlb span, .sch .tlb span.now { color:#ff9aa4; }
         .tk { display:flex; justify-content:space-between; margin-top:calc(.7*var(--u)); font-size:max(9px,calc(2.1*var(--u))); color:#6b757d; }
         .inv { grid-column:3; grid-row:1 / -1; margin:calc(.8*var(--u)) 0; border-radius:calc(3.4*var(--u)); padding:calc(2*var(--u)) 0 calc(1.8*var(--u));
           display:flex; flex-direction:column; align-items:center; gap:calc(1.1*var(--u)); position:relative; overflow:hidden;
@@ -549,7 +556,7 @@ class ZotacEnergyFlowCard extends HTMLElement {
           <div class="board"><div class="inv${c.show_bus === false ? ' nobus' : ''}${c.show_inverter_temp === false ? ' notemp' : ''}"><i class="chip">${ICON.inverter}</i><span class="nm">Інвертор</span><span class="byp"></span><div class="bus"></div><b class="bp"></b><b class="it"></b></div>${parts}</div>
           ${this._pvStrings().length ? `<div class="pvrow n${this._pvStrings().length}"><div class="dyh">Сонячні рядки<small>MPPT</small></div><div class="pvg">${this._pvStrings().map((i) => `<div class="pvt" data-i="${i}"><div class="ph"><span>PV${i}</span><small></small></div><b>–</b><i class="sb"><i></i></i></div>`).join('')}</div></div>` : ''}
           ${DAY.some(([k]) => c.entities[k]) ? `<div class="day"><div class="dyh">Енергія за сьогодні<small>лічильники інвертора з 00:00</small></div><div class="dyg n${DAY.filter(([k]) => c.entities[k]).length}">${DAY.filter(([k]) => c.entities[k]).map(([k, l, ic, col]) => `<div class="dyt" data-k="${k}" style="--c:${col}"><i class="chip">${ICON[ic]}</i><div><span>${l}</span><b>–</b></div></div>`).join('')}</div></div>` : ''}
-          ${c.entities.outage ? `<div class="sch na"><div class="sr"><i class="chip">${ICON.clock}</i><div class="sm"><span>Графік відключень</span><b>–</b><em></em></div><div class="tot"></div></div><div class="tl"></div><div class="tk"></div></div>` : ''}
+          ${c.entities.outage ? `<div class="sch na"><div class="sr"><i class="chip">${ICON.clock}</i><div class="sm"><span>Графік відключень</span><b>–</b><em></em></div><div class="tot"></div></div><div class="tlb"></div><div class="tl"></div><div class="tk"></div></div>` : ''}
           ${(c.extras && c.extras.length) ? (() => {
             const combos = c.extras.filter((x) => exVals(x).length > 1).length, singles = c.extras.length - combos;
             const units = singles + combos * 3;
@@ -723,18 +730,28 @@ class ZotacEnergyFlowCard extends HTMLElement {
     const nowMin = now.getHours() * 60 + now.getMinutes(), idx = Math.floor(nowMin / 30);
     const cur = a.now_status === 'on' || a.now_status === 'off' ? a.now_status : today[idx];
     const q = (sel) => el.querySelector(sel);
+    const hmOf = (k) => `${String(Math.floor((k % 48) / 2)).padStart(2, '0')}:${k % 2 ? '30' : '00'}`;
+    const runEnd = (k) => { let e = k; while (e < slots.length && slots[e] === 'off') e++; return e; }; // перший слот після відключення
     let cls = 'na', label = 'Графік відключень', big = s ? 'Графік не опубліковано' : 'Сенсор Svitlo.live не знайдено', sub = '';
-    if (s && s.state === 'Emergency') { cls = 'em'; label = 'Графік не діє'; big = 'Аварійні відключення'; }
-    else if (today.length === 48 && (cur === 'on' || cur === 'off')) {
+    if (s && s.state === 'Emergency') {
+      cls = 'em'; label = 'Графік не діє'; big = 'Аварійні відключення';
+      // що каже графік, хоч він і не діє: зручно знати, коли світло мало б бути
+      if (today.length === 48 && cur === 'off') { const e = runEnd(idx); if (e < slots.length && slots[e] !== 'unknown') label = `Графік не діє · світло о ${hmOf(e)}`; }
+    } else if (today.length === 48 && (cur === 'on' || cur === 'off')) {
       let k = idx + 1;
       while (k < slots.length && slots[k] === cur) k++;
       cls = cur;
       label = cur === 'on' ? 'Наступне відключення' : 'Увімкнення за графіком';
       if (k < slots.length) {
-        const t = new Date(midnight.getTime() + k * 1800000), hm = `${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
+        const t = new Date(midnight.getTime() + k * 1800000), hm = hmOf(k);
         // Далі графік не опубліковано: відомо лише, що стан триватиме щонайменше до цього часу
         if (slots[k] === 'unknown') { big = `не раніше ${hm}`; sub = 'далі графік ще не опубліковано'; }
-        else { big = (k >= 48 ? 'завтра ' : '') + hm; sub = 'через ' + fmtDur((t - now) / 60000); }
+        else {
+          big = (k >= 48 ? 'завтра ' : '') + hm;
+          // наступне відключення: одразу видно, до котрої
+          if (cur === 'on') { const e = runEnd(k); if (e < slots.length && slots[e] !== 'unknown') big += ` – ${hmOf(e)}`; }
+          sub = 'через ' + fmtDur((t - now) / 60000);
+        }
       } else big = cur === 'on' ? 'Не заплановано' : 'Невідомо';
     }
     el.className = 'sch ' + cls;
@@ -747,6 +764,37 @@ class ZotacEnergyFlowCard extends HTMLElement {
     if (tl._key !== key) {
       tl._key = key;
       tl.innerHTML = today.length ? win.map((v) => `<i class="${v === 'off' || v === 'unknown' ? v : ''}"></i>`).join('') + '<b class="now"></b>' : '';
+      // Підписи над кожним відключенням у вікні: «19:30–23:30», для поточного «до 22:00»
+      const lbl = [];
+      for (let i = 0; i < win.length; i++) {
+        if (win[i] !== 'off') continue;
+        let j = i; while (j < win.length && win[j] === 'off') j++;
+        const e = runEnd(start + i), known = e < slots.length && slots[e] !== 'unknown', cur0 = start + i <= idx;
+        const txt = cur0 ? (known ? `до ${hmOf(e)}` : '') : `${hmOf(start + i)}${known ? `–${hmOf(e)}` : ''}`;
+        if (txt) lbl.push(`<span class="${cur0 ? 'now' : ''}" data-a="${(i / 48) * 100}" data-b="${(j / 48) * 100}" data-c="${(((i + j) / 2) / 48) * 100}">${txt}</span>`);
+        i = j - 1;
+      }
+      const box = q('.tlb');
+      box.innerHTML = today.length ? lbl.join('') : '';
+      // Після розкладки: притискаємо до країв і ховаємо підписи, що наклались би на попередній (ширина справжня, не оцінка)
+      const fit = () => {
+        const W = box.clientWidth; if (!W) return;
+        let lastR = -Infinity;
+        box.querySelectorAll('span').forEach((sp) => {
+          sp.classList.remove('l', 'r'); sp.style.visibility = ''; sp.style.left = sp.dataset.c + '%';
+          const w = sp.offsetWidth, cx = parseFloat(sp.dataset.c) / 100 * W;
+          let L = cx - w / 2;
+          if (L < 0) { sp.classList.add('l'); sp.style.left = sp.dataset.a + '%'; L = parseFloat(sp.dataset.a) / 100 * W; }
+          else if (L + w > W) { sp.classList.add('r'); sp.style.left = sp.dataset.b + '%'; L = parseFloat(sp.dataset.b) / 100 * W - w; }
+          if (L < lastR + 6) sp.style.visibility = 'hidden'; else lastR = L + w;
+        });
+      };
+      fit();
+      if (window.ResizeObserver && this._tlbBox !== box) { // картка могла перебудуватись — стежимо за новим рядком
+        if (this._tlbRO) this._tlbRO.disconnect();
+        this._tlbRO = new ResizeObserver(() => this._tlbFit && this._tlbFit()); this._tlbRO.observe(box); this._tlbBox = box;
+      }
+      this._tlbFit = fit;
       q('.tk').innerHTML = today.length ? [0, 6, 12, 18, 24].map((h) => `<span>${String((start / 2 + h) % 24).padStart(2, '0')}:00</span>`).join('') : '';
     }
     const nw = q('.tl .now'); if (nw) nw.style.left = `${((nowMin - start * 30) / 1440) * 100}%`;
