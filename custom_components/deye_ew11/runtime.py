@@ -49,6 +49,19 @@ def load_current(load_power, load_voltage, grid_voltage):
     return round(max(0.0, float(load_power)) / volts, 2)
 
 
+def running_since(prev, running, connected, now):
+    """Start time of the current generator run: kept while it runs, cleared when it stops.
+
+    A poll without data (connection lost) keeps the previous value, so a short dropout
+    does not restart the counter.
+    """
+    if not connected:
+        return prev
+    if running:
+        return prev or now
+    return None
+
+
 def format_hours(hours):
     """'45 хв', '3 год', '25 год 33 хв'; never '0 хв'."""
     minutes = max(1, round(hours * 60))

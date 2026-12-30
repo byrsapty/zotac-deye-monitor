@@ -5,7 +5,7 @@
  * Шрифт Fira Sans Condensed (SIL OFL) вбудований, працює без інтернету.
  */
 
-const VERSION = '3.6.0';
+const VERSION = '3.7.0';
 
 const SV = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICON = {
@@ -954,7 +954,16 @@ class ZotacEnergyFlowCard extends HTMLElement {
     set('pv', pvOn, f.pv, pvOn ? '' : 'Не виробляє');
     this._updStrings(min);
     const gs = this._text(e.generator_status), gsl = gs.toLowerCase();
-    set('generator', genOn, f.generator, gs ? (GEN_STATUS[gsl] || gs) : (genOn ? 'Працює' : 'Зупинено'));
+    // Скільки вже працює генератор: початок запуску — атрибут running_since сенсора Generator Status
+    // (інтеграція Deye EW11 2.8+, переживає перезапуск HA); для інших сенсорів статусу — коли стан став «працює»
+    let genTxt = gs ? (GEN_STATUS[gsl] || gs) : (genOn ? 'Працює' : 'Зупинено');
+    const gst = genOn && e.generator_status && this._hass.states[e.generator_status];
+    if (gst) {
+      const at = gst.attributes || {};
+      const since = Date.parse(at.running_since || (!('running_since' in at) && GEN_STATUS[gsl] === 'Працює' ? gst.last_changed : '') || '');
+      if (Number.isFinite(since) && Date.now() > since) genTxt = `Працює · ${fmtDur((Date.now() - since) / 60000)}`;
+    }
+    set('generator', genOn, f.generator, genTxt);
     let gsub = '', gcls = '';
     if (hasVolt) { gsub = gridUp ? `Є світло · ${Math.round(this._num(e.grid_voltage))} V` + (e.grid_frequency ? `<span class="hz"> · ${this._num(e.grid_frequency).toFixed(1).replace('.', ',')} Hz</span>` : '') : 'Світла немає'; gcls = gridUp ? 'ok' : 'warn'; }
     else if (gridImp) gsub = 'Імпорт'; else if (gridExp) gsub = 'Віддача';

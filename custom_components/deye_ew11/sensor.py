@@ -19,19 +19,25 @@ from homeassistant.const import (
     UnitOfTemperature,
     UnitOfTime,
 )
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.util import dt as dt_util
 
 from .const import CONF_BATTERY_CAPACITY, DEFAULT_BATTERY_CAPACITY, DOMAIN
 from .coordinator import DeyeCoordinator
-from .runtime import battery_runtime, format_hours
+from .runtime import battery_runtime, format_hours, running_since
 
 _LOGGER = logging.getLogger(__name__)
 
 def _runtime_estimate(data, capacity):
     """(mode, hours) for the Battery Runtime sensor, see runtime.battery_runtime."""
     return battery_runtime(data.get("battery_soc"), data.get("battery_power"), data.get("load_power"), capacity)
+
+
+def _gen_running(data):
+    return (data.get("gen_power") or 0) > 50
 
 
 def _runtime_text(data, capacity):
@@ -69,7 +75,7 @@ SENSOR_TYPES = [
     
     # Generator
     ("Generator Power", "gen_power", UnitOfPower.WATT, SensorDeviceClass.POWER, SensorStateClass.MEASUREMENT, "mdi:engine", lambda d, c: d.get("gen_power", 0)),
-    ("Generator Status", "gen_status", None, None, None, "mdi:engine-outline", lambda d, c: "Running" if d.get("gen_power", 0) > 50 else "Stopped"),
+    ("Generator Status", "gen_status", None, None, None, "mdi:engine-outline", lambda d, c: "Running" if _gen_running(d) else "Stopped"),
     
     # PV
     ("PV Power", "pv_power", UnitOfPower.WATT, SensorDeviceClass.POWER, SensorStateClass.MEASUREMENT, "mdi:solar-power", lambda d, c: d.get("pv_power")),
@@ -106,7 +112,9 @@ async def async_setup_entry(
     battery_capacity = entry.data.get(CONF_BATTERY_CAPACITY, DEFAULT_BATTERY_CAPACITY)
     
     sensors = [
-        DeyeSensor(coordinator, name, key, unit, device_class, state_class, icon, value_fn, battery_capacity)
+        (DeyeGeneratorStatusSensor if key == "gen_status" else DeyeSensor)(
+            coordinator, name, key, unit, device_class, state_class, icon, value_fn, battery_capacity
+        )
         for name, key, unit, device_class, state_class, icon, value_fn in SENSOR_TYPES
     ]
     
@@ -168,3 +176,29 @@ class DeyeSensor(CoordinatorEntity[DeyeCoordinator], SensorEntity):
     def device_info(self):
         """Return device info."""
         return self.coordinator.device_info
+
+
+class DeyeGeneratorStatusSensor(DeyeSensor, RestoreEntity):
+    """Generator Status with the start time of the current run (attribute running_since).
+
+    The start time is restored after a Home Assistant restart, so the card keeps counting
+    the same run instead of starting from zero.
+    """
+
+    _since = None
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        last = await self.async_get_last_state()
+        if last and last.state == "Running" and last.attributes.get("running_since"):
+            self._since = dt_util.parse_datetime(last.attributes["running_since"])
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        data = self.coordinator.data or {}
+        self._since = running_since(self._since, _gen_running(data), bool(data.get("connected")), dt_util.utcnow())
+        super()._handle_coordinator_update()
+
+    @property
+    def extra_state_attributes(self):
+        return {"running_since": self._since.isoformat() if self._since else None}
